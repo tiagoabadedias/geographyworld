@@ -13,6 +13,7 @@ clima, com dados científicos verificáveis. React 19 + Vite + MapLibre GL.
 | Vegetação | ecorregiões e o bioma de cada uma | RESOLVE 2017 (CC BY 4.0) |
 | Tipos de clima | equatorial, semiárido, subtropical… | Köppen-Geiger, Beck et al. 2023 (CC BY 4.0) |
 | Tempo agora | temperatura, umidade e vento no ponto clicado | Open-Meteo |
+| Placas tectônicas | onde as placas se encontram, e se colidem, se afastam ou deslizam | Modelo PB2002, Bird 2003 (ODC-BY) |
 
 O globo usa **MapLibre GL** com tiles do **OpenFreeMap** — sem chave de API e
 sem cobrança por carregamento.
@@ -52,5 +53,7 @@ leva de 7 a 60 segundos.
 - Tipos de clima: Beck et al. (2023), *High-resolution (1 km) Köppen-Geiger
   maps for 1901–2099*, Scientific Data — CC BY 4.0
   ([doi](https://doi.org/10.1038/s41597-023-02549-6))
+- Placas tectônicas: Bird (2003), *An updated digital model of plate
+  boundaries*, G³ 4(3) — modelo PB2002, ODC-BY 1.0
 - Mapa base: © OpenMapTiles © OpenStreetMap contributors
 - Ocorrências: GBIF · Conservação: IUCN Red List · Textos: Wikipédia

@@ -371,6 +371,51 @@ export function addClimateTypeLayers(map: MapLibreMap, tilesUrl: string): void {
   );
 }
 
+export const PLATES_SOURCE = 'plates';
+export const PLATES_LINE_LAYER = 'plates-line';
+export const PLATES_GLOW_LAYER = 'plates-glow';
+
+/**
+ * Limites de placas tectônicas.
+ *
+ * São duas camadas sobre a mesma fonte: um traço largo e translúcido por
+ * baixo, que dá o brilho, e a linha nítida por cima. Só a linha nítida
+ * responde ao clique — o brilho é enfeite e captaria toques longe do limite.
+ *
+ * A cor vem de cada feição (`color`), definida pelo servidor a partir do
+ * movimento: convergente, divergente ou transformante.
+ */
+export function addPlateLayers(map: MapLibreMap): void {
+  map.addSource(PLATES_SOURCE, {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: [] },
+  });
+
+  map.addLayer({
+    id: PLATES_GLOW_LAYER,
+    type: 'line',
+    source: PLATES_SOURCE,
+    layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': ['get', 'color'],
+      'line-width': ['interpolate', ['linear'], ['zoom'], 1, 5, 6, 12],
+      'line-opacity': 0.25,
+      'line-blur': 4,
+    },
+  });
+
+  map.addLayer({
+    id: PLATES_LINE_LAYER,
+    type: 'line',
+    source: PLATES_SOURCE,
+    layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': ['get', 'color'],
+      'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.4, 6, 3],
+    },
+  });
+}
+
 export function setPlacesColor(map: MapLibreMap, color: string): void {
   if (map.getLayer(PLACES_CIRCLE_LAYER)) {
     map.setPaintProperty(PLACES_CIRCLE_LAYER, 'circle-color', color);

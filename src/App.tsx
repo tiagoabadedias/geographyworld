@@ -3,6 +3,7 @@ import { Globe2 } from 'lucide-react';
 import { BiomeLegend } from './components/BiomeLegend';
 import { ClimatePanel } from './components/ClimatePanel';
 import { ClimateTypeLegend } from './components/ClimateTypeLegend';
+import { PlateLegend } from './components/PlateLegend';
 import { ConservationLegend } from './components/ConservationLegend';
 import { LayerHint } from './components/LayerHint';
 import { LayerSelect } from './components/LayerSelect';
@@ -118,6 +119,8 @@ export default function App() {
       {activeLayer === 'vegetation' && <BiomeLegend biomes={biomes} />}
 
       {activeLayer === 'climate-type' && <ClimateTypeLegend />}
+
+      {activeLayer === 'plates' && <PlateLegend />}
 
       <ClimatePanel sample={climateSample} onClose={dismissClimate} />
 

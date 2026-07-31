@@ -201,6 +201,22 @@ export function fetchClimateTypeLegend(): Promise<ClimateType[]> {
 /** Padrão XYZ que o MapLibre expande para cada tile visível. */
 export const CLIMATE_TILES_URL = `${BASE_URL}/layers/climate-type/tiles/{z}/{x}/{y}.png`;
 
+export interface BoundaryClass {
+  code: string;
+  label: string;
+  movement: string;
+  color: string;
+}
+
+/** Limites de placas: o planeta inteiro numa resposta só. */
+export function fetchPlateBoundaries(): Promise<FeatureCollection> {
+  return request<FeatureCollection>('/layers/plates');
+}
+
+export function fetchPlateLegend(): Promise<BoundaryClass[]> {
+  return request<BoundaryClass[]>('/layers/plates/legend');
+}
+
 export function fetchClimate(
   lat: number,
   lng: number,

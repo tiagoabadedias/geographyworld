@@ -4,7 +4,8 @@ export type LayerId =
   | 'protected'
   | 'vegetation'
   | 'climate-type'
-  | 'climate';
+  | 'climate'
+  | 'plates';
 
 export interface LayerDefinition {
   id: LayerId;
@@ -54,6 +55,14 @@ export const LAYERS: LayerDefinition[] = [
     description: 'Clique em qualquer ponto do globo para ver o tempo agora.',
     source: 'Open-Meteo',
     color: '#2563eb',
+  },
+  {
+    id: 'plates',
+    label: 'Placas tectônicas',
+    description:
+      'Onde as placas se encontram, e se ali elas colidem, se afastam ou deslizam.',
+    source: 'Modelo PB2002 (Bird, 2003)',
+    color: '#e2492e',
   },
   // As duas do Overpass ficam por último: são as únicas que exigem zoom alto
   // e que fazem esperar de 7 a 60 segundos, então não devem ser as primeiras

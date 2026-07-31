@@ -6,6 +6,7 @@ import {
   fetchClimate,
   fetchClimateType,
   fetchMapFeatures,
+  fetchPlateBoundaries,
   fetchVegetation,
   streamPlaces,
 } from '../lib/api';
@@ -18,12 +19,16 @@ import {
   PLACES_CIRCLE_LAYER,
   PLACES_LABEL_LAYER,
   PLACES_SOURCE,
+  PLATES_GLOW_LAYER,
+  PLATES_LINE_LAYER,
+  PLATES_SOURCE,
   SPECIES_SOURCE,
   VEGETATION_FILL_LAYER,
   VEGETATION_LINE_LAYER,
   VEGETATION_SOURCE,
   addClimateTypeLayers,
   addDistributionLayers,
+  addPlateLayers,
   addPlacesLayers,
   addSpeciesLayers,
   addVegetationLayers,
@@ -166,6 +171,8 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
   const requestIdRef = useRef(0);
   // Encerra o fluxo de eventos da consulta anterior junto com ela.
   const abortRef = useRef<AbortController | null>(null);
+  // Os limites de placas não mudam: uma busca serve para a sessão inteira.
+  const platesLoadedRef = useRef(false);
 
   // Guardado em ref para o listener do mapa nunca virar stale closure.
   const onSelectRef = useRef(onSelect);
@@ -200,6 +207,7 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
           addPlacesLayers(map);
           addVegetationLayers(map);
           addClimateTypeLayers(map, CLIMATE_TILES_URL);
+          addPlateLayers(map);
           addDistributionLayers(map);
 
           const pool = new SpeciesMarkerPool(map, SPECIES_SOURCE, (slug) =>
@@ -302,6 +310,39 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
             }
           });
           map.on('mouseleave', VEGETATION_FILL_LAYER, () => {
+            map.getCanvas().style.cursor = '';
+          });
+
+          // Clique num limite de placas: diz quais se encontram e como.
+          map.on('click', PLATES_LINE_LAYER, (event) => {
+            if (activeLayerRef.current !== 'plates') {
+              return;
+            }
+
+            const [feature] = map.queryRenderedFeatures(event.point, {
+              layers: [PLATES_LINE_LAYER],
+            });
+            const properties = feature?.properties as
+              | { between?: string; label?: string; movement?: string }
+              | undefined;
+
+            if (!properties?.between) {
+              return;
+            }
+
+            setLayerStatus((current) => ({
+              ...current,
+              hint: 'click',
+              message: `${properties.between} — ${properties.label ?? 'limite'}`,
+            }));
+          });
+
+          map.on('mouseenter', PLATES_LINE_LAYER, () => {
+            if (activeLayerRef.current === 'plates') {
+              map.getCanvas().style.cursor = 'pointer';
+            }
+          });
+          map.on('mouseleave', PLATES_LINE_LAYER, () => {
             map.getCanvas().style.cursor = '';
           });
 
@@ -666,6 +707,58 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
     }
   }, []);
 
+  /**
+   * Carrega os limites de placas — uma vez só, na primeira vez que a camada é
+   * escolhida.
+   *
+   * O planeta inteiro cabe numa resposta e o dado é de 2003: buscar de novo a
+   * cada troca de camada seria repetir meio megabyte por nada.
+   */
+  const loadPlates = useCallback(async (): Promise<void> => {
+    const map = mapRef.current;
+
+    if (!map || platesLoadedRef.current) {
+      return;
+    }
+
+    platesLoadedRef.current = true;
+    setLayerStatus({
+      isLoading: true,
+      count: 0,
+      truncated: false,
+      hint: 'loading',
+      message: 'Carregando os limites de placas...',
+    });
+
+    try {
+      const collection = await fetchPlateBoundaries();
+      const source = map.getSource(PLATES_SOURCE) as GeoJSONSource | undefined;
+
+      source?.setData(collection);
+      setLayerStatus({
+        isLoading: false,
+        count: collection.features.length,
+        truncated: false,
+        hint: 'click',
+        message: 'Clique num limite para saber quais placas se encontram ali.',
+      });
+    } catch (cause) {
+      // Deixa tentar de novo: um erro de rede não pode marcar a camada como
+      // carregada para sempre.
+      platesLoadedRef.current = false;
+      setLayerStatus({
+        isLoading: false,
+        count: 0,
+        truncated: false,
+        hint: 'empty',
+        message:
+          cause instanceof Error
+            ? cause.message
+            : 'Falha ao carregar os limites de placas',
+      });
+    }
+  }, []);
+
   const setActiveLayer = useCallback(
     (layer: LayerId): void => {
       const map = mapRef.current;
@@ -721,6 +814,17 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
 
       setLayerVisibility(map, [CLIMATE_TYPE_LAYER], layer === 'climate-type');
 
+      const showPlates = layer === 'plates';
+      setLayerVisibility(
+        map,
+        [PLATES_GLOW_LAYER, PLATES_LINE_LAYER],
+        showPlates,
+      );
+
+      if (showPlates) {
+        void loadPlates();
+      }
+
       if (showPlaces) {
         setPlacesColor(map, layerById(layer).color);
         void refreshPlaces(layer);
@@ -734,7 +838,7 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
         void refreshVegetation();
       }
     },
-    [refreshPlaces, refreshVegetation],
+    [refreshPlaces, refreshVegetation, loadPlates],
   );
 
   const dismissClimate = useCallback(() => setClimateSample(null), []);
