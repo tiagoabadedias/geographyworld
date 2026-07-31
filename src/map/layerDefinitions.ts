@@ -5,7 +5,8 @@ export type LayerId =
   | 'vegetation'
   | 'climate-type'
   | 'climate'
-  | 'plates';
+  | 'plates'
+  | 'population';
 
 export interface LayerDefinition {
   id: LayerId;
@@ -55,6 +56,14 @@ export const LAYERS: LayerDefinition[] = [
     description: 'Clique em qualquer ponto do globo para ver o tempo agora.',
     source: 'Open-Meteo',
     color: '#2563eb',
+  },
+  {
+    id: 'population',
+    label: 'População',
+    description:
+      'Países pelo total de habitantes e cidades pelo tamanho. Clique para o número.',
+    source: 'Banco Mundial e Natural Earth',
+    color: '#e08034',
   },
   {
     id: 'plates',

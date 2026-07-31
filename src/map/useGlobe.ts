@@ -3,16 +3,23 @@ import type { Map as MapLibreMap, GeoJSONSource } from 'maplibre-gl';
 import type { Feature, Point } from 'geojson';
 import {
   CLIMATE_TILES_URL,
+  fetchCities,
   fetchClimate,
   fetchClimateType,
   fetchMapFeatures,
+  fetchCountryPopulations,
   fetchPlateBoundaries,
   fetchVegetation,
   streamPlaces,
 } from '../lib/api';
 import type { Biome, ClimateReading, PlacesChunk } from '../lib/api';
 import {
+  CITIES_CIRCLE_LAYER,
+  CITIES_SOURCE,
   CLIMATE_TYPE_LAYER,
+  COUNTRIES_FILL_LAYER,
+  COUNTRIES_LINE_LAYER,
+  COUNTRIES_SOURCE,
   CLUSTER_COUNT_LAYER,
   CLUSTER_LAYER,
   DISTRIBUTION_POINTS_SOURCE,
@@ -30,6 +37,7 @@ import {
   addDistributionLayers,
   addPlateLayers,
   addPlacesLayers,
+  addPopulationLayers,
   addSpeciesLayers,
   addVegetationLayers,
   createGlobe,
@@ -108,6 +116,40 @@ const DRAWER_MAX_WIDTH = 520;
  */
 const MIN_FRAMING_WIDTH = 200;
 
+/**
+ * Frase do clique na camada de população.
+ *
+ * O ano acompanha o número dos países porque nem todos reportam ao Banco
+ * Mundial no mesmo ritmo — mostrar "212 milhões" sem dizer de quando seria
+ * esconder que alguns países estão alguns anos atrás.
+ */
+function populationMessage(
+  properties: {
+    name?: string;
+    population?: number | null;
+    country?: string | null;
+    year?: number | null;
+  },
+  isCity: boolean,
+): string {
+  const nome = properties.name ?? 'Sem nome';
+
+  if (!properties.population) {
+    return `${nome} — sem população reportada`;
+  }
+
+  const numero = properties.population.toLocaleString('pt-BR');
+
+  if (isCity) {
+    const onde = properties.country ? `, ${properties.country}` : '';
+    return `${nome}${onde} — ${numero} habitantes`;
+  }
+
+  const ano = properties.year ? ` (${properties.year})` : '';
+
+  return `${nome} — ${numero} habitantes${ano}`;
+}
+
 function finalHint(count: number, chunk: PlacesChunk): HintKind | null {
   if (count === 0 || chunk.truncated || chunk.failedTiles > 0) {
     return 'empty';
@@ -173,6 +215,8 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
   const abortRef = useRef<AbortController | null>(null);
   // Os limites de placas não mudam: uma busca serve para a sessão inteira.
   const platesLoadedRef = useRef(false);
+  // Idem para população: a geometria é fixa e o número muda uma vez por ano.
+  const populationLoadedRef = useRef(false);
 
   // Guardado em ref para o listener do mapa nunca virar stale closure.
   const onSelectRef = useRef(onSelect);
@@ -208,6 +252,7 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
           addVegetationLayers(map);
           addClimateTypeLayers(map, CLIMATE_TILES_URL);
           addPlateLayers(map);
+          addPopulationLayers(map);
           addDistributionLayers(map);
 
           const pool = new SpeciesMarkerPool(map, SPECIES_SOURCE, (slug) =>
@@ -311,6 +356,40 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
           });
           map.on('mouseleave', VEGETATION_FILL_LAYER, () => {
             map.getCanvas().style.cursor = '';
+          });
+
+          // Clique na camada de população: cidade tem prioridade sobre país,
+          // porque o ponto é o alvo menor e mais difícil de acertar.
+          map.on('click', (event) => {
+            if (activeLayerRef.current !== 'population') {
+              return;
+            }
+
+            const [cidade] = map.queryRenderedFeatures(event.point, {
+              layers: [CITIES_CIRCLE_LAYER],
+            });
+            const [pais] = map.queryRenderedFeatures(event.point, {
+              layers: [COUNTRIES_FILL_LAYER],
+            });
+
+            const alvo = cidade ?? pais;
+
+            if (!alvo) {
+              return;
+            }
+
+            const p = alvo.properties as {
+              name?: string;
+              population?: number | null;
+              country?: string | null;
+              year?: number | null;
+            };
+
+            setLayerStatus((current) => ({
+              ...current,
+              hint: 'click',
+              message: populationMessage(p, Boolean(cidade)),
+            }));
           });
 
           // Clique num limite de placas: diz quais se encontram e como.
@@ -759,6 +838,63 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
     }
   }, []);
 
+  /**
+   * Carrega países e cidades — uma vez por sessão.
+   *
+   * As duas buscas vão juntas porque a camada mostra as duas leituras ao mesmo
+   * tempo. `Promise.all` evita que a segunda espere a primeira à toa.
+   */
+  const loadPopulation = useCallback(async (): Promise<void> => {
+    const map = mapRef.current;
+
+    if (!map || populationLoadedRef.current) {
+      return;
+    }
+
+    populationLoadedRef.current = true;
+    setLayerStatus({
+      isLoading: true,
+      count: 0,
+      truncated: false,
+      hint: 'loading',
+      message: 'Carregando população...',
+    });
+
+    try {
+      const [countries, cities] = await Promise.all([
+        fetchCountryPopulations(),
+        fetchCities(),
+      ]);
+
+      (map.getSource(COUNTRIES_SOURCE) as GeoJSONSource | undefined)?.setData(
+        countries,
+      );
+      (map.getSource(CITIES_SOURCE) as GeoJSONSource | undefined)?.setData(
+        cities,
+      );
+
+      setLayerStatus({
+        isLoading: false,
+        count: cities.features.length,
+        truncated: false,
+        hint: 'click',
+        message: 'Clique num país ou cidade para ver a população.',
+      });
+    } catch (cause) {
+      populationLoadedRef.current = false;
+      setLayerStatus({
+        isLoading: false,
+        count: 0,
+        truncated: false,
+        hint: 'empty',
+        message:
+          cause instanceof Error
+            ? cause.message
+            : 'Falha ao carregar a população',
+      });
+    }
+  }, []);
+
   const setActiveLayer = useCallback(
     (layer: LayerId): void => {
       const map = mapRef.current;
@@ -825,6 +961,21 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
         void loadPlates();
       }
 
+      const showPopulation = layer === 'population';
+      setLayerVisibility(
+        map,
+        [
+          COUNTRIES_FILL_LAYER,
+          COUNTRIES_LINE_LAYER,
+          CITIES_CIRCLE_LAYER,
+                ],
+        showPopulation,
+      );
+
+      if (showPopulation) {
+        void loadPopulation();
+      }
+
       if (showPlaces) {
         setPlacesColor(map, layerById(layer).color);
         void refreshPlaces(layer);
@@ -838,7 +989,7 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
         void refreshVegetation();
       }
     },
-    [refreshPlaces, refreshVegetation, loadPlates],
+    [refreshPlaces, refreshVegetation, loadPlates, loadPopulation],
   );
 
   const dismissClimate = useCallback(() => setClimateSample(null), []);

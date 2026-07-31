@@ -217,6 +217,23 @@ export function fetchPlateLegend(): Promise<BoundaryClass[]> {
   return request<BoundaryClass[]>('/layers/plates/legend');
 }
 
+export interface CityProperties {
+  name: string;
+  country: string | null;
+  region: string | null;
+  population: number;
+  capital: boolean;
+}
+
+/** Cidades e países vêm separados: um é ponto, o outro é polígono. */
+export function fetchCities(): Promise<FeatureCollection> {
+  return request<FeatureCollection>('/layers/population/cities');
+}
+
+export function fetchCountryPopulations(): Promise<FeatureCollection> {
+  return request<FeatureCollection>('/layers/population/countries');
+}
+
 export function fetchClimate(
   lat: number,
   lng: number,

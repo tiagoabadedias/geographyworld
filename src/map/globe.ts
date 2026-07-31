@@ -8,6 +8,7 @@ import {
 } from 'maplibre-gl';
 // eslint-disable-next-line import/no-unresolved -- sufixo do Vite, resolvido no build
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import type { DataDrivenPropertyValueSpecification } from 'maplibre-gl';
 import type { FeatureCollection } from 'geojson';
 
 /**
@@ -414,6 +415,116 @@ export function addPlateLayers(map: MapLibreMap): void {
       'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.4, 6, 3],
     },
   });
+}
+
+export const COUNTRIES_SOURCE = 'population-countries';
+export const COUNTRIES_FILL_LAYER = 'population-countries-fill';
+export const COUNTRIES_LINE_LAYER = 'population-countries-line';
+export const CITIES_SOURCE = 'population-cities';
+export const CITIES_CIRCLE_LAYER = 'population-cities-circle';
+
+/**
+ * Escala de cor por população total do país.
+ *
+ * Os cortes são por ordem de grandeza, não lineares: a distância entre um país
+ * de 1 milhão e um de 10 milhões importa tanto quanto a entre 100 milhões e 1
+ * bilhão, e uma escala linear jogaria quase todo mundo na mesma cor por causa
+ * da Índia e da China.
+ */
+const POPULATION_COLOR: DataDrivenPropertyValueSpecification<string> = [
+  'case',
+  // Sem população o país fica cinza: é ausência de dado, não zero habitante,
+  // e pintar na escala mentiria.
+  ['==', ['get', 'population'], null],
+  '#8a8a8a',
+  [
+    'step',
+    ['get', 'population'],
+    '#f9e3c0',
+    1_000_000,
+    '#f5c98b',
+    10_000_000,
+    '#eda85c',
+    50_000_000,
+    '#e08034',
+    100_000_000,
+    '#c25a20',
+    500_000_000,
+    '#8f3412',
+  ],
+];
+
+/**
+ * População: países pintados pelo total e cidades como círculos.
+ *
+ * As duas leituras convivem de propósito — de longe se lê o país, de perto as
+ * cidades aparecem. Entram abaixo dos rótulos do mapa base, como as demais
+ * camadas de área.
+ *
+ * Os círculos não levam rótulo próprio: o mapa base já nomeia as cidades, e
+ * uma segunda camada de nomes por cima imprimia "São Paulo" duas vezes lado a
+ * lado. O nome exato e o número saem no clique.
+ */
+export function addPopulationLayers(map: MapLibreMap): void {
+  const beforeId = firstSymbolLayer(map);
+
+  map.addSource(COUNTRIES_SOURCE, {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: [] },
+  });
+
+  map.addLayer(
+    {
+      id: COUNTRIES_FILL_LAYER,
+      type: 'fill',
+      source: COUNTRIES_SOURCE,
+      layout: { visibility: 'none' },
+      paint: { 'fill-color': POPULATION_COLOR, 'fill-opacity': 0.55 },
+    },
+    beforeId,
+  );
+
+  map.addLayer(
+    {
+      id: COUNTRIES_LINE_LAYER,
+      type: 'line',
+      source: COUNTRIES_SOURCE,
+      layout: { visibility: 'none' },
+      paint: { 'line-color': '#6b3410', 'line-width': 0.6, 'line-opacity': 0.5 },
+    },
+    beforeId,
+  );
+
+  map.addSource(CITIES_SOURCE, {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: [] },
+  });
+
+  map.addLayer({
+    id: CITIES_CIRCLE_LAYER,
+    type: 'circle',
+    source: CITIES_SOURCE,
+    layout: { visibility: 'none' },
+    paint: {
+      // Raiz da população, não a população: a área do círculo é que deve
+      // ser proporcional ao número, senão uma metrópole viraria um disco
+      // cobrindo o continente.
+      'circle-radius': [
+        'interpolate',
+        ['linear'],
+        ['zoom'],
+        2,
+        ['*', 0.0009, ['sqrt', ['get', 'population']]],
+        6,
+        ['*', 0.006, ['sqrt', ['get', 'population']]],
+      ],
+      'circle-color': '#fde68a',
+      'circle-opacity': 0.75,
+      'circle-stroke-width': 0.8,
+      'circle-stroke-color': '#7c2d12',
+    },
+  });
+
 }
 
 export function setPlacesColor(map: MapLibreMap, color: string): void {
