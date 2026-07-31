@@ -18,7 +18,7 @@ interface Star {
   depth: number;
 }
 
-const STAR_COUNT = 420;
+const STAR_COUNT = 900;
 
 /** Quanto o campo se desloca, em pixels, entre um extremo e outro do giro. */
 const PARALLAX = 60;
