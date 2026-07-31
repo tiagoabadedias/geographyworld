@@ -24,9 +24,24 @@ body {
   height: 100dvh;
 }
 
+/*
+ * Céu estrelado, atrás do mapa.
+ *
+ * Funciona porque o espaço em volta do globo é transparente no canvas do
+ * MapLibre — quem pinta o fundo é o `body`. Basta então empilhar as estrelas
+ * entre os dois.
+ */
+.app__stars {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
 .app__map {
   position: absolute;
   inset: 0;
+  z-index: 1;
 }
 
 /* ---------- topo ---------- */

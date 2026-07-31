@@ -32,6 +32,7 @@ import {
   setPlacesColor,
 } from './globe';
 import { SpeciesMarkerPool } from './markers';
+import { createStarfield } from './starfield';
 import { layerById } from './layerDefinitions';
 import type { LayerId } from './layerDefinitions';
 import type { Species } from '../types/species';
@@ -177,6 +178,8 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
 
     const map = createGlobe(containerRef.current);
     mapRef.current = map;
+
+    const destroyStarfield = createStarfield(map, containerRef.current);
 
     if (import.meta.env.DEV) {
       // Facilita inspecionar camadas e fontes pelo console em desenvolvimento.
@@ -391,6 +394,7 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
     return () => {
       cancelled = true;
       abortRef.current?.abort();
+      destroyStarfield();
       poolRef.current?.destroy();
       poolRef.current = null;
       map.remove();
