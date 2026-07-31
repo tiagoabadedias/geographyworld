@@ -27,3 +27,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Credenciais da Vercel e o .env.local que o CLI baixa.
+.vercel
+.env*
+# A exceção vem por último de propósito: no .gitignore vale o último padrão
+# que casa, então antes do `.env*` ela seria anulada.
+!.env.example

@@ -4,8 +4,26 @@ import {
   GeolocateControl,
   Map as MapLibreMap,
   NavigationControl,
+  setWorkerUrl,
 } from 'maplibre-gl';
+// eslint-disable-next-line import/no-unresolved -- sufixo do Vite, resolvido no build
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type { FeatureCollection } from 'geojson';
+
+/**
+ * Diz ao MapLibre onde está o worker empacotado.
+ *
+ * A biblioteca monta a URL do worker em tempo de execução, concatenando o
+ * nome do arquivo — um padrão que o empacotador não consegue rastrear. Em
+ * desenvolvimento passa despercebido, porque o Vite serve o arquivo direto do
+ * node_modules; no build de produção o arquivo simplesmente não era emitido,
+ * o worker dava 404 e o mapa nunca terminava de carregar.
+ *
+ * O sufixo `?worker&url` faz o Vite empacotar o worker com as dependências
+ * dele e devolver a URL final — copiar o arquivo solto não bastaria, porque
+ * ele importa um chunk compartilhado.
+ */
+setWorkerUrl(maplibreWorkerUrl);
 
 export const SPECIES_SOURCE = 'species';
 export const CLUSTER_LAYER = 'clusters';
