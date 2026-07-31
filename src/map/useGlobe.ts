@@ -91,6 +91,17 @@ function progressMessage(count: number, chunk: PlacesChunk): string {
     : `${count} pontos até agora... (${progress})`;
 }
 
+/** Acompanha o `width: min(100%, 520px)` da ficha no App.css. */
+const DRAWER_MAX_WIDTH = 520;
+
+/**
+ * Mapa visível mínimo para valer a pena enquadrar a distribuição.
+ *
+ * Abaixo disso a ficha praticamente cobre a tela e o enquadramento não teria
+ * o que mostrar — além de exigir uma margem maior que o próprio mapa.
+ */
+const MIN_FRAMING_WIDTH = 200;
+
 function finalHint(count: number, chunk: PlacesChunk): HintKind | null {
   if (count === 0 || chunk.truncated || chunk.failedTiles > 0) {
     return 'empty';
@@ -408,21 +419,49 @@ export function useGlobe({ onSelect }: UseGlobeOptions): UseGlobeResult {
     });
 
     const bounds = species.distribution.bounds;
+    const centroid = species.distribution.centroid;
 
-    if (bounds) {
+    // A ficha ocupa `min(100%, 520px)` à direita, então o mapa que sobra
+    // depende do tamanho da tela. A margem precisa acompanhar isso: pedir
+    // mais espaço do que o mapa tem faz o MapLibre não conseguir calcular a
+    // câmera e lançar.
+    const width = map.getCanvas().clientWidth;
+    const drawerWidth = Math.min(width, DRAWER_MAX_WIDTH);
+    const visibleWidth = width - drawerWidth;
+
+    if (bounds && visibleWidth >= MIN_FRAMING_WIDTH) {
       map.fitBounds(
         [
           [bounds.southWest.lng, bounds.southWest.lat],
           [bounds.northEast.lng, bounds.northEast.lat],
         ],
-        { padding: { top: 80, bottom: 80, left: 80, right: 560 }, maxZoom: 5 },
+        {
+          padding: {
+            top: 80,
+            bottom: 80,
+            left: 40,
+            right: drawerWidth + 40,
+          },
+          maxZoom: 5,
+        },
       );
       return;
     }
 
-    const centroid = species.distribution.centroid;
-    if (centroid) {
-      map.flyTo({ center: [centroid.lng, centroid.lat], zoom: 4 });
+    // No celular a ficha cobre a tela inteira: não há o que enquadrar. Centra
+    // na distribuição assim mesmo, para o mapa já estar no lugar certo quando
+    // o usuário fechar a ficha.
+    const center =
+      centroid ??
+      (bounds
+        ? {
+            lat: (bounds.southWest.lat + bounds.northEast.lat) / 2,
+            lng: (bounds.southWest.lng + bounds.northEast.lng) / 2,
+          }
+        : null);
+
+    if (center) {
+      map.flyTo({ center: [center.lng, center.lat], zoom: bounds ? 3 : 4 });
     }
   };
 

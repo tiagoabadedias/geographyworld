@@ -38,15 +38,25 @@ export default function App() {
 
   async function openSpecies(slug: string): Promise<void> {
     setIsLoadingSpecies(true);
+
+    let species: Species;
+
     try {
-      const species = await fetchSpecies(slug);
-      setSelected(species);
-      focusSpecies(species);
+      species = await fetchSpecies(slug);
     } catch {
       setSelected(null);
+      return;
     } finally {
       setIsLoadingSpecies(false);
     }
+
+    setSelected(species);
+
+    // Mover a câmera fica fora do try de propósito: é enfeite, e uma falha
+    // aqui não pode derrubar a ficha que já chegou. Era o que acontecia no
+    // celular — a ficha abria e sumia sozinha, sem erro nenhum aparecendo,
+    // porque a exceção do enquadramento caía no catch da busca.
+    focusSpecies(species);
   }
 
   useEffect(() => {
