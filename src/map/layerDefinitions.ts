@@ -30,22 +30,6 @@ export const LAYERS: LayerDefinition[] = [
     color: '#7b9d54',
   },
   {
-    id: 'industries',
-    label: 'Indústrias',
-    description: 'Fábricas, usinas e áreas de uso industrial.',
-    source: 'OpenStreetMap via Overpass',
-    color: '#b45309',
-    minZoom: 7,
-  },
-  {
-    id: 'protected',
-    label: 'Áreas protegidas',
-    description: 'Unidades de conservação, reservas e parques nacionais.',
-    source: 'OpenStreetMap via Overpass',
-    color: '#0f766e',
-    minZoom: 7,
-  },
-  {
     id: 'vegetation',
     label: 'Vegetação',
     description: 'Tipo de vegetação de cada região. Clique para o nome.',
@@ -70,6 +54,25 @@ export const LAYERS: LayerDefinition[] = [
     description: 'Clique em qualquer ponto do globo para ver o tempo agora.',
     source: 'Open-Meteo',
     color: '#2563eb',
+  },
+  // As duas do Overpass ficam por último: são as únicas que exigem zoom alto
+  // e que fazem esperar de 7 a 60 segundos, então não devem ser as primeiras
+  // que alguém encontra ao abrir a lista.
+  {
+    id: 'industries',
+    label: 'Indústrias',
+    description: 'Fábricas, usinas e áreas de uso industrial.',
+    source: 'OpenStreetMap via Overpass',
+    color: '#b45309',
+    minZoom: 7,
+  },
+  {
+    id: 'protected',
+    label: 'Áreas protegidas',
+    description: 'Unidades de conservação, reservas e parques nacionais.',
+    source: 'OpenStreetMap via Overpass',
+    color: '#0f766e',
+    minZoom: 7,
   },
 ];
 
