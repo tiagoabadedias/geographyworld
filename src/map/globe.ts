@@ -49,28 +49,35 @@ const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
  * de jogar um `filter: saturate()` no canvas custaria um passe de composição
  * a cada quadro.
  */
+/** Azul do oceano, um pouco mais luminoso que o do estilo original. */
+const OCEAN = '#4d9ee0';
+
 function applyVividPalette(map: MapLibreMap): void {
   if (map.getLayer('natural_earth')) {
-    map.setPaintProperty('natural_earth', 'raster-saturation', 0.45);
-    map.setPaintProperty('natural_earth', 'raster-contrast', 0.1);
+    map.setPaintProperty('natural_earth', 'raster-saturation', 0.55);
+    map.setPaintProperty('natural_earth', 'raster-contrast', 0.05);
+    // Levanta o preto do relevo sombreado: as sombras do Natural Earth
+    // apagavam o planeta visto de longe, e é o que separa uma Terra
+    // iluminada de uma silhueta escura no espaço.
+    map.setPaintProperty('natural_earth', 'raster-brightness-min', 0.12);
     map.setPaintProperty('natural_earth', 'raster-opacity', [
       'interpolate',
       ['exponential', 1.5],
       ['zoom'],
       0,
-      0.9,
+      1,
       6,
       0.12,
     ]);
   }
 
   if (map.getLayer('water')) {
-    map.setPaintProperty('water', 'fill-color', '#5b9bd9');
+    map.setPaintProperty('water', 'fill-color', OCEAN);
   }
 
   for (const id of ['waterway_river', 'waterway_other', 'waterway_tunnel']) {
     if (map.getLayer(id)) {
-      map.setPaintProperty(id, 'line-color', '#5b9bd9');
+      map.setPaintProperty(id, 'line-color', OCEAN);
     }
   }
 
@@ -112,11 +119,14 @@ export function createGlobe(container: HTMLElement): MapLibreMap {
     // que dá o anel luminoso em volta da Terra.
     map.setSky({
       'sky-color': '#080814',
-      'sky-horizon-blend': 0.4,
-      'horizon-color': '#2f6fd0',
-      'horizon-fog-blend': 0.4,
-      'fog-color': '#cfe3f7',
-      'fog-ground-blend': 0.5,
+      // Mistura mais curta: o azul do horizonte fica concentrado na borda do
+      // planeta em vez de se dissolver no preto, o que é o que dá o anel
+      // luminoso em volta da Terra.
+      'sky-horizon-blend': 0.3,
+      'horizon-color': '#5aa9ff',
+      'horizon-fog-blend': 0.3,
+      'fog-color': '#e2f0ff',
+      'fog-ground-blend': 0.4,
       'atmosphere-blend': [
         'interpolate',
         ['linear'],

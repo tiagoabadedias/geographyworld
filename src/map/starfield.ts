@@ -57,6 +57,58 @@ function createStars(): Star[] {
 }
 
 /**
+ * Raio do planeta na tela, em pixels.
+ *
+ * Na projeção esférica o mundo inteiro dá a volta na circunferência do globo,
+ * então o raio sai do tamanho do mundo naquele zoom dividido por 2π. É o que
+ * permite alinhar o brilho exatamente com a borda do planeta em qualquer
+ * aproximação, sem medir pixels.
+ */
+function globeRadius(zoom: number): number {
+  return (512 * Math.pow(2, zoom)) / (2 * Math.PI);
+}
+
+/**
+ * Brilho de atmosfera em volta do planeta.
+ *
+ * A atmosfera do MapLibre pinta só uma borda fina; o halo aberto que dá a
+ * sensação de planeta iluminado no espaço é este degradê. Vai neste canvas
+ * porque ele está atrás do mapa: o próprio globo cobre o miolo do degradê e
+ * sobra exatamente o anel de luz ao redor.
+ */
+function drawGlow(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  zoom: number,
+): void {
+  const radius = globeRadius(zoom);
+  const outer = radius * 1.6;
+
+  // Passado o zoom em que o planeta já não cabe na tela, não há borda para
+  // iluminar — e o halo viraria uma mancha azul sobre o mapa.
+  if (radius > Math.max(width, height)) {
+    return;
+  }
+
+  ctx.save();
+  ctx.translate(width / 2, height / 2);
+
+  const glow = ctx.createRadialGradient(0, 0, radius * 0.85, 0, 0, outer);
+  glow.addColorStop(0, 'rgba(96, 173, 255, 0.55)');
+  glow.addColorStop(0.25, 'rgba(70, 140, 235, 0.3)');
+  glow.addColorStop(0.6, 'rgba(40, 90, 180, 0.12)');
+  glow.addColorStop(1, 'rgba(20, 40, 90, 0)');
+
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, outer, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
  * Céu estrelado atrás do globo.
  *
  * O MapLibre 6 não tem estrelas — a especificação de céu dele só define
@@ -128,6 +180,7 @@ export function createStarfield(
     ctx.scale(scale, scale);
     ctx.fillStyle = '#ffffff';
 
+
     for (const star of stars) {
       // O campo é maior que a tela para sobrar margem ao deslocar e girar.
       const fieldX = (star.x - 0.5) * width * 1.8;
@@ -151,6 +204,8 @@ export function createStarfield(
     }
 
     ctx.restore();
+
+    drawGlow(ctx, width, height, zoom);
   }
 
   function loop(time: number): void {
