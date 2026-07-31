@@ -1,0 +1,857 @@
+:root {
+  --sand: #f5f0e6;
+  --sand-dark: #e6dcc8;
+  --bark: #3e2b1f;
+  --moss: #7b9d54;
+  --amber: #e88d36;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0b0b19;
+  color: var(--bark);
+  overflow: hidden;
+}
+
+.app {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+}
+
+.app__map {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- topo ---------- */
+
+.app__header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  pointer-events: none;
+}
+
+.app__header > * {
+  pointer-events: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: var(--bark);
+  color: var(--sand);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+  white-space: nowrap;
+}
+
+/* ---------- busca ---------- */
+
+.search {
+  position: relative;
+  flex: 1;
+  max-width: 420px;
+}
+
+.search__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: var(--sand);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 30%);
+}
+
+.search__icon {
+  color: var(--bark);
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+.search__input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--bark);
+  min-width: 0;
+}
+
+.search__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search__clear {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--bark);
+  opacity: 0.5;
+  display: flex;
+  padding: 0;
+}
+
+.search__results {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  max-height: 58vh;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--sand);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 40%);
+}
+
+.search__empty {
+  margin: 0;
+  padding: 22px 14px;
+  text-align: center;
+  font-size: 14px;
+  opacity: 0.65;
+}
+
+.search__result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s;
+}
+
+.search__result:hover {
+  background: rgb(123 157 84 / 18%);
+}
+
+.search__thumb {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--sand-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 18px;
+}
+
+.search__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.search__names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.search__names strong {
+  font-size: 14px;
+  color: var(--bark);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search__names em {
+  font-size: 12.5px;
+  opacity: 0.6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search__status {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+/* ---------- marcadores no globo ---------- */
+
+/*
+ * Não declarar `position` aqui.
+ *
+ * O MapLibre posiciona cada marcador com `.maplibregl-marker`
+ * (position:absolute; top:0; left:0) e depois aplica um `translate` em
+ * pixels. Sobrescrever para `relative` jogava o botão no fluxo normal do
+ * documento, e o translate passava a partir de um ponto deslocado — os
+ * animais apareciam longe do lugar certo e boiando fora do globo.
+ *
+ * O `absolute` herdado também já serve de bloco de contenção para o badge.
+ */
+.species-marker {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.species-marker:hover {
+  transform: scale(1.12);
+  z-index: 2;
+}
+
+.species-marker__photo {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid var(--sand);
+  background: var(--sand-dark);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 45%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.species-marker__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.species-marker__badge {
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 999px;
+  border: 2px solid var(--sand);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+}
+
+/* ---------- legenda ---------- */
+
+.legend {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
+  z-index: 10;
+  width: 250px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--sand);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 42%);
+}
+
+.legend__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 13px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--bark);
+}
+
+.legend__pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.legend__title {
+  flex: 1;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.legend__panel {
+  overflow: hidden;
+  border-top: 1px solid var(--sand-dark);
+}
+
+.legend__count {
+  margin: 10px 13px 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+.legend__panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 13px 6px;
+}
+
+.legend__panel li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12.5px;
+}
+
+.legend__chip {
+  width: 26px;
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2.5px 0;
+  border-radius: 5px;
+  border: 1px solid rgb(62 43 31 / 18%);
+  flex-shrink: 0;
+}
+
+/*
+ * Variante para grupos com várias classes: a pastilha vira uma faixa listrada
+ * com as cores do grupo, em vez de escolher uma só para representar cinco.
+ */
+.legend__chip--split {
+  display: flex;
+  overflow: hidden;
+  padding: 0;
+  height: 15px;
+}
+
+.legend__chip--split i {
+  flex: 1;
+  min-width: 1px;
+}
+
+.legend__source {
+  margin: 0;
+  padding: 8px 13px 11px;
+  border-top: 1px solid var(--sand-dark);
+  font-size: 10.5px;
+  opacity: 0.55;
+}
+
+/* ---------- drawer ---------- */
+
+.drawer__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgb(0 0 0 / 22%);
+}
+
+.drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  width: min(100%, 520px);
+  display: flex;
+  flex-direction: column;
+  background: var(--sand);
+  box-shadow: -12px 0 40px rgb(0 0 0 / 45%);
+}
+
+.drawer__loading {
+  padding: 28px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.drawer__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px;
+  background: var(--bark);
+  color: var(--sand);
+  flex-shrink: 0;
+}
+
+.drawer__identity {
+  display: flex;
+  gap: 13px;
+  min-width: 0;
+}
+
+.drawer__avatar {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid var(--sand);
+  background: var(--sand-dark);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+.drawer__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/*
+ * Os nomes populares vêm com caixa inconsistente: rótulos do Wikidata são
+ * minúsculos ("leão", "girafa") e títulos de artigo, capitalizados. Subir só
+ * a primeira letra normaliza sem estragar nomes compostos — `capitalize`
+ * viraria "Águia-De-Cabeça-Branca".
+ */
+.drawer__header h2::first-letter,
+.search__names strong::first-letter {
+  text-transform: uppercase;
+}
+
+.drawer__header h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.drawer__scientific {
+  margin: 2px 0 8px;
+  font-style: italic;
+  font-size: 13.5px;
+  opacity: 0.75;
+}
+
+.drawer__status {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.drawer__close {
+  border: none;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  background: rgb(255 255 255 / 18%);
+  color: var(--sand);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.drawer__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px;
+}
+
+.drawer__hero {
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-bottom: 18px;
+}
+
+.drawer__section {
+  margin-bottom: 22px;
+}
+
+.drawer__section h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  opacity: 0.55;
+}
+
+.drawer__section p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.62;
+}
+
+.drawer__metric strong {
+  font-size: 19px;
+  color: var(--amber);
+}
+
+.drawer__hint {
+  margin-top: 6px !important;
+  font-size: 12.5px !important;
+  opacity: 0.62;
+}
+
+.taxonomy {
+  margin: 0;
+  border: 1px solid var(--sand-dark);
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+.taxonomy__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: 13.5px;
+}
+
+.taxonomy__row:nth-child(odd) {
+  background: rgb(230 220 200 / 40%);
+}
+
+.taxonomy__row dt {
+  font-weight: 700;
+  opacity: 0.62;
+}
+
+.taxonomy__row dd {
+  margin: 0;
+  font-style: italic;
+}
+
+.sources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sources a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--moss);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* ---------- overlays ---------- */
+
+.app__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgb(11 11 25 / 88%);
+  color: var(--sand);
+  font-weight: 600;
+  text-align: center;
+  padding: 24px;
+}
+
+.app__overlay--error {
+  background: rgb(11 11 25 / 94%);
+}
+
+.app__hint {
+  font-size: 13px;
+  opacity: 0.7;
+  font-weight: 400;
+}
+
+.app__spinner {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 3px solid rgb(245 240 230 / 25%);
+  border-top-color: var(--amber);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .brand span {
+    display: none;
+  }
+
+  .legend {
+    width: calc(100% - 36px);
+  }
+}
+
+/* ---------- seletor de camada ---------- */
+
+.layer-select {
+  position: absolute;
+  top: 72px;
+  left: 18px;
+  z-index: 10;
+  width: 258px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--sand);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 42%);
+}
+
+.layer-select__field {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  cursor: pointer;
+}
+
+.layer-select__field select {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--bark);
+  cursor: pointer;
+  appearance: none;
+}
+
+.layer-select__info {
+  padding: 0 13px 11px;
+  border-top: 1px solid var(--sand-dark);
+  padding-top: 9px;
+}
+
+.layer-select__description {
+  margin: 0 0 5px;
+  font-size: 12px;
+  line-height: 1.45;
+  opacity: 0.75;
+}
+
+.layer-select__meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.55;
+}
+
+.layer-select__spin {
+  animation: spin 0.9s linear infinite;
+}
+
+/* ---------- painel de clima ---------- */
+
+.climate {
+  position: absolute;
+  bottom: 18px;
+  right: 18px;
+  z-index: 15;
+  width: 270px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--sand);
+  box-shadow: 0 12px 34px rgb(0 0 0 / 45%);
+}
+
+.climate__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.climate__header h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.climate__header p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  opacity: 0.6;
+}
+
+.climate__header button {
+  border: none;
+  background: var(--sand-dark);
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--bark);
+  flex-shrink: 0;
+}
+
+.climate__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.climate__grid li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 9px;
+  border-radius: 10px;
+  background: rgb(230 220 200 / 45%);
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.95;
+}
+
+.climate__grid strong {
+  font-size: 19px;
+  font-weight: 800;
+  color: #2563eb;
+}
+
+.climate__grid strong span {
+  font-size: 11px;
+  margin-left: 1px;
+  opacity: 0.7;
+}
+
+.climate__source {
+  margin: 11px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--sand-dark);
+  font-size: 10.5px;
+  opacity: 0.55;
+}
+
+@media (max-width: 640px) {
+  .layer-select {
+    width: calc(100% - 36px);
+  }
+
+  .climate {
+    width: calc(100% - 36px);
+    bottom: 88px;
+  }
+}
+
+/* ---------- aviso da camada ---------- */
+
+.layer-hint {
+  position: absolute;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(90vw, 520px);
+  padding: 11px 16px;
+  border-radius: 999px;
+  background: var(--bark);
+  color: var(--sand);
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 50%);
+}
+
+.layer-hint span {
+  line-height: 1.35;
+}
+
+.layer-hint button {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: var(--amber);
+  color: #3e2b1f;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.layer-hint button:hover {
+  background: #f0a054;
+}
+
+.layer-hint__spin {
+  animation: spin 0.9s linear infinite;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .layer-hint {
+    top: auto;
+    bottom: 150px;
+    font-size: 12.5px;
+  }
+}
