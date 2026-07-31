@@ -509,18 +509,28 @@ export function addPopulationLayers(map: MapLibreMap): void {
       // Raiz da população, não a população: a área do círculo é que deve
       // ser proporcional ao número, senão uma metrópole viraria um disco
       // cobrindo o continente.
+      //
+      // O piso é o que faz a maioria existir na tela. Metade das cidades da
+      // base tem menos de 70 mil habitantes, e só a proporção deixava cada
+      // uma com 0,2 pixel de raio — matematicamente correto e visualmente
+      // ausente. Com o piso, a cidade pequena vira um ponto discreto e a
+      // metrópole continua dominando pela área.
       'circle-radius': [
         'interpolate',
         ['linear'],
         ['zoom'],
         2,
-        ['*', 0.0009, ['sqrt', ['get', 'population']]],
-        6,
-        ['*', 0.006, ['sqrt', ['get', 'population']]],
+        ['max', 1.3, ['*', 0.00134, ['sqrt', ['get', 'population']]]],
+        5,
+        ['max', 2, ['*', 0.003, ['sqrt', ['get', 'population']]]],
+        8,
+        ['max', 3.2, ['*', 0.005, ['sqrt', ['get', 'population']]]],
       ],
       'circle-color': '#fde68a',
-      'circle-opacity': 0.75,
-      'circle-stroke-width': 0.8,
+      // Mais transparente que antes: são 7332 pontos, e no zoom baixo eles se
+      // acumulam — opaco demais, as regiões densas viravam mancha chapada.
+      'circle-opacity': 0.62,
+      'circle-stroke-width': 0.6,
       'circle-stroke-color': '#7c2d12',
     },
   });
